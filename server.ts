@@ -2,7 +2,6 @@ import express from 'express';
 import http from 'http';
 import path from 'path';
 import crypto from 'crypto';
-import cors from 'cors';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -1422,10 +1421,48 @@ function addNotification(
 async function startServer() {
   const app = express();
 
-  // CORS must run BEFORE every API route and before express.json().
-  // GitHub Pages origin is the hostname only (the /busbite_demo path is NOT
-  // part of the Origin header). Add other origins in Render's FRONTEND_ORIGINS
-  // as a comma-separated list, e.g. https://example.com,http://localhost:5173.
+
+  const allowedOrigins = new Set([
+  'https://futurefusioninfotech.github.io',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  if (origin && !allowedOrigins.has(origin)) {
+    res.status(403).json({ error: 'Origin is not allowed by CORS.' });
+    return;
+  }
+
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+
+  res.setHeader(
+    'Access-Control-Allow-Methods',
+    'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS'
+  );
+
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Accept, Content-Type, Authorization, X-Requested-With'
+  );
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  next();
+});
+
+  // CORS must be registered before JSON parsing and every API route.
+  // GitHub Pages sends Origin: https://futurefusioninfotech.github.io
+  // (the /busbite_demo path is never part of the Origin header).
   const defaultFrontendOrigins = [
     'https://futurefusioninfotech.github.io',
     'http://localhost:5173',
@@ -1442,46 +1479,53 @@ async function startServer() {
     }
   };
 
+  // Merge Render configuration with safe defaults. This prevents a typo or
+  // incomplete FRONTEND_ORIGINS value from accidentally removing GitHub Pages.
+  const configuredFrontendOrigins = (process.env.FRONTEND_ORIGINS || '')
+    .split(',')
+    .map(normalizeOrigin)
+    .filter((origin): origin is string => Boolean(origin));
 
 
 
- const allowedOrigins = (
-  process.env.FRONTEND_ORIGINS ||
-  'https://futurefusioninfotech.github.io,http://localhost:5173,http://127.0.0.1:5173'
-)
-  .split(',')
-  .map((origin) => origin.trim().replace(/\/$/, ''));
+  app.use((req, res, next) => {
+    const requestOrigin = req.headers.origin;
+    const normalizedOrigin = requestOrigin ? normalizeOrigin(requestOrigin) : null;
 
+    if (requestOrigin && (!normalizedOrigin || !allowedOrigins.has(normalizedOrigin))) {
+      console.warn(`CORS blocked origin: ${requestOrigin}`);
+      res.status(403).json({ error: 'Origin is not allowed by CORS.' });
+      return;
+    }
 
+    if (normalizedOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+    }
 
+    res.setHeader(
+      'Access-Control-Allow-Methods',
+      'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS'
+    );
 
+    // Reflect requested headers so JSON and Authorization preflights succeed.
+    const requestedHeaders = req.headers['access-control-request-headers'];
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      typeof requestedHeaders === 'string'
+        ? requestedHeaders
+        : 'Accept, Content-Type, Authorization, X-Requested-With'
+    );
+    res.setHeader('Access-Control-Max-Age', '86400');
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow server-to-server requests and tools without an Origin header
-      if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ''))) {
-        return callback(null, true);
-      }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
 
-      console.error('CORS blocked origin:', origin);
-      return callback(new Error(`CORS blocked: ${origin}`));
-    },
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'Accept',
-      'Origin',
-    ],
-    credentials: true,
-    optionsSuccessStatus: 204,
-  })
-);
-
-// Handle browser preflight requests
-app.options(/.*/, cors());
-
+    next();
+  });
 
   app.use(express.json({ limit: '2mb' }));
 
