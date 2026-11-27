@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { getAssetUrl } from '../utils/assetUrl';
+
 import {
   AlertCircle,
   Armchair,
@@ -34,14 +34,20 @@ import {
   X,
 } from 'lucide-react';
 
-import passengerAvatar from '../assets/images/passenger_profile_avatar_1795775491862.jpg';
-import highwayHeroImage from '../assets/images/highway_plaza_hero_1795667339325.jpg';
 
-const PASSENGER_AVATAR = passengerAvatar;
 import type { TourSignal } from '../components/AppGuideTour';
 import { MobilePhoneFrame } from '../components/MobilePhoneFrame';
 import { RouteMapVisualizer } from '../components/RouteMapVisualizer';
 import { INDIAN_LANGUAGES, LanguageSelector, useLanguage } from '../i18n/indianLanguages';
+import passengerAvatar from '../assets/images/passenger_profile_avatar_1795775491862.jpg';
+
+import {
+  highwayHeroImage,
+  masalaDosaImage,
+  resolveBusBiteImage,
+} from '../utils/busbiteImages';
+
+const PASSENGER_AVATAR = passengerAvatar;
 import type {
   BusTicketBooking,
   IndianLanguageCode,
@@ -1655,93 +1661,146 @@ export function PassengerPortal({
             </div>
           )}
 
-          {selectedRestaurant && (
-            <div className="space-y-2">
-              {filteredMenu.map((item) => {
-                const qty = cart[item.id] || 0;
-                const restaurantClosed = Boolean(selectedRestaurant.isClosedToday || !selectedRestaurant.acceptingOrders);
-                return (
-                  <div
-                    key={item.id}
-                    className="bg-white border border-slate-200 rounded-2xl p-2.5 flex gap-2.5 justify-between"
-                  >
-                    <div className="flex-1 min-w-0 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-1 text-[9px] text-slate-500">
-                          <span
-                            className={`inline-flex items-center justify-center w-2.5 h-2.5 rounded-[2px] border ${
-                              item.isVeg ? 'border-emerald-700' : 'border-red-700'
-                            }`}
-                          >
-                            <span
-                              className={`w-1 h-1 rounded-full ${
-                                item.isVeg ? 'bg-emerald-700' : 'bg-red-700'
-                              }`}
-                            />
-                          </span>
-                          <span>{item.isVeg ? tr('Veg') : tr('Non-Veg')}</span>
-                          <span>· {tr(`${item.prepMinutes}m`)}</span>
-                        </div>
-                        <h3 className="text-[11px] font-bold text-slate-900 mt-0.5 leading-tight">
-                          {td(item.name)}
-                        </h3>
-                        <p className="text-[10px] text-slate-500 line-clamp-2 mt-0.5">
-                          {td(item.description)}
-                        </p>
-                      </div>
+       
+{selectedRestaurant && (
+  <div className="space-y-3">
+    {filteredMenu.map((item) => {
+      const qty = cart[item.id] || 0;
 
-                      <div className="flex items-center justify-between mt-2">
-                        <span className="text-xs font-bold font-mono tabular-nums text-slate-900">
-                          ₹{item.price}
-                        </span>
-                        {restaurantClosed ? (
-                          <span className="text-[10px] font-semibold text-red-600">
-                            {tr('Closed Today')}
-                          </span>
-                        ) : !item.available ? (
-                          <span className="text-[10px] font-semibold text-red-600">{tr('Sold Out')}</span>
-                        ) : qty === 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => updateCart(item.id, 1, item.name, item.restaurantId)}
-                            className="px-2.5 py-1 rounded-lg border border-emerald-800 text-emerald-900 text-[10px] font-semibold hover:bg-emerald-800 hover:text-white transition-colors"
-                          >
-                            + {tr('Add')}
-                          </button>
-                        ) : (
-                          <div className="inline-flex items-center border border-emerald-900 rounded-lg overflow-hidden">
-                            <button
-                              type="button"
-                              onClick={() => updateCart(item.id, -1)}
-                              className="h-6 w-6 flex items-center justify-center text-emerald-900"
-                            >
-                              <Minus className="w-2.5 h-2.5" />
-                            </button>
-                            <span className="px-1.5 text-[11px] font-mono font-bold tabular-nums">{qty}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateCart(item.id, 1, item.name, item.restaurantId)}
-                              className="h-6 w-6 flex items-center justify-center text-emerald-900"
-                            >
-                              <Plus className="w-2.5 h-2.5" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+      const restaurantClosed = Boolean(
+        selectedRestaurant.isClosedToday ||
+        !selectedRestaurant.acceptingOrders
+      );
 
-                   <img
-  src={getAssetUrl(item.image)}
-  alt={item.name}
-  onError={(e) => {
-    e.currentTarget.style.display = 'none';
-  }}
-/>
-                  </div>
-                );
-              })}
+      const foodImage = resolveBusBiteImage(
+        item.image,
+        masalaDosaImage
+      );
+
+      return (
+        <div
+          key={item.id}
+          className="w-full bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-3 overflow-hidden"
+        >
+          {/* FOOD DETAILS */}
+          <div className="flex-1 min-w-0 flex flex-col justify-between self-stretch">
+            <div>
+              <div className="flex items-center gap-1 text-[9px] text-slate-500">
+                <span
+                  className={`inline-flex items-center justify-center w-3 h-3 rounded-[2px] border ${
+                    item.isVeg
+                      ? 'border-emerald-700'
+                      : 'border-red-700'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      item.isVeg
+                        ? 'bg-emerald-700'
+                        : 'bg-red-700'
+                    }`}
+                  />
+                </span>
+
+                <span>
+                  {item.isVeg ? tr('Veg') : tr('Non-Veg')}
+                </span>
+
+                <span>
+                  · {tr(`${item.prepMinutes}m`)}
+                </span>
+              </div>
+
+              <h3 className="text-xs font-bold text-slate-900 mt-1 leading-tight break-words">
+                {td(item.name)}
+              </h3>
+
+              <p className="text-[10px] text-slate-500 line-clamp-2 mt-1 leading-relaxed">
+                {td(item.description)}
+              </p>
             </div>
-          )}
+
+            {/* PRICE AND CART */}
+            <div className="flex items-center justify-between gap-2 mt-3">
+              <span className="text-sm font-bold text-slate-900">
+                ₹{item.price}
+              </span>
+
+              {restaurantClosed ? (
+                <span className="text-[10px] font-semibold text-red-600">
+                  {tr('Closed Today')}
+                </span>
+              ) : !item.available ? (
+                <span className="text-[10px] font-semibold text-red-600">
+                  {tr('Sold Out')}
+                </span>
+              ) : qty === 0 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateCart(
+                      item.id,
+                      1,
+                      item.name,
+                      item.restaurantId
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-lg border border-emerald-800 text-emerald-900 text-[10px] font-semibold hover:bg-emerald-800 hover:text-white"
+                >
+                  + {tr('Add')}
+                </button>
+              ) : (
+                <div className="inline-flex items-center border border-emerald-900 rounded-lg overflow-hidden shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => updateCart(item.id, -1)}
+                    className="h-7 w-7 flex items-center justify-center text-emerald-900"
+                  >
+                    <Minus className="w-3 h-3" />
+                  </button>
+
+                  <span className="px-2 text-xs font-bold">
+                    {qty}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCart(
+                        item.id,
+                        1,
+                        item.name,
+                        item.restaurantId
+                      )
+                    }
+                    className="h-7 w-7 flex items-center justify-center text-emerald-900"
+                  >
+                    <Plus className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* FOOD IMAGE */}
+          <div className="w-24 h-24 shrink-0 rounded-xl overflow-hidden bg-slate-100 border border-slate-100">
+            <img
+              src={foodImage}
+              alt={td(item.name)}
+              className="w-full h-full object-cover"
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.onerror = null;
+                event.currentTarget.src = masalaDosaImage;
+              }}
+            />
+          </div>
+        </div>
+      );
+    })}
+  </div>
+)}
+
 
           {totalItemCount > 0 && (
             <button

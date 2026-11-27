@@ -1,20 +1,31 @@
 
 const BASE_URL = import.meta.env.BASE_URL;
 
-export function getAssetUrl(path?: string | null): string {
-  if (!path) return '';
-
-  // Preserve external and generated URLs
-  if (/^(https?:|data:|blob:)/i.test(path)) {
-    return path;
+export function getAssetUrl(
+  imagePath?: string | null
+): string {
+  if (!imagePath) {
+    return '';
   }
 
-  const cleanPath = path.replace(/^\/+/, '');
-
-  // Avoid duplicating the GitHub Pages base path
-  if (cleanPath.startsWith('busbite_demo/')) {
-    return `/${cleanPath}`;
+  // External URLs and data URLs
+  if (
+    imagePath.startsWith('http://') ||
+    imagePath.startsWith('https://') ||
+    imagePath.startsWith('data:') ||
+    imagePath.startsWith('blob:')
+  ) {
+    return imagePath;
   }
 
+  // Remove leading slash
+  const cleanPath = imagePath.replace(/^\/+/, '');
+
+  // Handle backend paths
+  if (cleanPath.startsWith('src/assets/')) {
+    return `${BASE_URL}${cleanPath}`;
+  }
+
+  // Handle normal public assets
   return `${BASE_URL}${cleanPath}`;
 }
