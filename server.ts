@@ -2,6 +2,7 @@ import express from 'express';
 import http from 'http';
 import path from 'path';
 import crypto from 'crypto';
+import cors from 'cors';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -1441,45 +1442,46 @@ async function startServer() {
     }
   };
 
-  const allowedOrigins = new Set(
-    [...defaultFrontendOrigins, ...(process.env.FRONTEND_ORIGINS || '').split(',')]
-      .map((value) => normalizeOrigin(value))
-      .filter((value): value is string => Boolean(value))
-  );
 
-  app.use((req, res, next) => {
-    const requestOrigin = req.headers.origin;
-    const normalizedOrigin = requestOrigin ? normalizeOrigin(requestOrigin) : null;
 
-    if (normalizedOrigin && allowedOrigins.has(normalizedOrigin)) {
-      res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
-      res.setHeader('Vary', 'Origin');
-    }
 
-    res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS');
-    res.setHeader(
-      'Access-Control-Allow-Headers',
-      req.headers['access-control-request-headers'] ||
-        'Accept,Content-Type,Authorization,X-Requested-With'
-    );
-    res.setHeader('Access-Control-Max-Age', '86400');
+ const allowedOrigins = (
+  process.env.FRONTEND_ORIGINS ||
+  'https://futurefusioninfotech.github.io,http://localhost:5173,http://127.0.0.1:5173'
+)
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/$/, ''));
 
-    if (req.method === 'OPTIONS') {
-      if (requestOrigin && (!normalizedOrigin || !allowedOrigins.has(normalizedOrigin))) {
-        res.status(403).json({ error: 'Origin is not allowed by CORS.' });
-        return;
+
+
+
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow server-to-server requests and tools without an Origin header
+      if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ''))) {
+        return callback(null, true);
       }
-      res.status(204).end();
-      return;
-    }
 
-    if (requestOrigin && (!normalizedOrigin || !allowedOrigins.has(normalizedOrigin))) {
-      res.status(403).json({ error: 'Origin is not allowed by CORS.' });
-      return;
-    }
+      console.error('CORS blocked origin:', origin);
+      return callback(new Error(`CORS blocked: ${origin}`));
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'Origin',
+    ],
+    credentials: true,
+    optionsSuccessStatus: 204,
+  })
+);
 
-    next();
-  });
+// Handle browser preflight requests
+app.options(/.*/, cors());
+
 
   app.use(express.json({ limit: '2mb' }));
 
