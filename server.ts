@@ -1421,30 +1421,56 @@ function addNotification(
 async function startServer() {
   const app = express();
 
-  // CORS: the GitHub Pages frontend is hosted on a different origin from
-  // this Render API. FRONTEND_ORIGINS may contain comma-separated origins.
+  // CORS: allow the GitHub Pages app and local development origins.
+  // Set FRONTEND_ORIGINS on Render as a comma-separated list of ORIGINS
+  // (scheme + hostname only; do not include /busbite_demo or a trailing path).
+  const defaultFrontendOrigins = [
+    'https://futurefusioninfotech.github.io',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+  ];
+
+  const configuredFrontendOrigins = (process.env.FRONTEND_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   const allowedOrigins = new Set(
-    (process.env.FRONTEND_ORIGINS ||
-      'https://futurefusioninfotech.github.io,http://localhost:5173,http://127.0.0.1:5173')
-      .split(',')
-      .map((origin) => origin.trim().replace(/\/$/, ''))
-      .filter(Boolean)
+    [...defaultFrontendOrigins, ...configuredFrontendOrigins].map((origin) =>
+      origin.replace(/\/$/, '')
+    )
   );
 
   app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
+    const normalizedOrigin = requestOrigin?.replace(/\/$/, '');
 
-    if (requestOrigin && allowedOrigins.has(requestOrigin.replace(/\/$/, ''))) {
-      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+    if (normalizedOrigin && allowedOrigins.has(normalizedOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Vary', 'Origin');
     }
 
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Requested-With');
+    res.setHeader(
+      'Access-Control-Allow-Methods',
+      'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS'
+    );
+
+    // Echo the browser's requested headers so JSON and Bearer-token
+    // preflight requests are accepted without maintaining a fragile list.
+    const requestedHeaders = req.headers['access-control-request-headers'];
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      requestedHeaders || 'Accept,Content-Type,Authorization,X-Requested-With'
+    );
+    res.setHeader('Access-Control-Max-Age', '86400');
 
     if (req.method === 'OPTIONS') {
-      res.sendStatus(204);
+      if (normalizedOrigin && !allowedOrigins.has(normalizedOrigin)) {
+        res.status(403).json({ error: 'Origin is not allowed by CORS.' });
+        return;
+      }
+      res.status(204).end();
       return;
     }
 

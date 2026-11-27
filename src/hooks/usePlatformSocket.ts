@@ -1,7 +1,6 @@
-
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PlatformState } from '../types/platform';
-import { getApiUrl, WS_URL } from '../config/api';
+import { API_URL, WS_URL, getApiUrl } from '../config/api';
 
 type SocketMessage = {
   type?: string;
@@ -35,25 +34,18 @@ export function usePlatformSocket() {
 
       const data = (await response.json()) as PlatformState;
 
-      if (mountedRef.current) {
-        setState(data);
-        setError(null);
-      }
+      setState(data);
+      setError(null);
 
       return data;
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Unable to reach backend';
+        err instanceof Error ? err.message : 'Unable to reach backend server';
 
-      if (mountedRef.current) {
-        setError(message);
-      }
-
+      setError(message);
       throw err;
     } finally {
-      if (mountedRef.current) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   }, []);
 
@@ -63,12 +55,7 @@ export function usePlatformSocket() {
     let reconnectDelay = 2500;
 
     const scheduleReconnect = () => {
-      if (
-        !mountedRef.current ||
-        reconnectTimerRef.current !== null
-      ) {
-        return;
-      }
+      if (!mountedRef.current || reconnectTimerRef.current !== null) return;
 
       reconnectTimerRef.current = setTimeout(() => {
         reconnectTimerRef.current = null;
@@ -110,7 +97,7 @@ export function usePlatformSocket() {
         setConnected(true);
         setError(null);
 
-        console.log('BusBite WebSocket connected');
+        console.log('BusBite WebSocket connected:', `${WS_URL}/ws`);
       };
 
       socket.onmessage = (event: MessageEvent) => {
@@ -147,7 +134,7 @@ export function usePlatformSocket() {
     };
 
     fetchSnapshot().catch(() => {
-      // Error is already stored in state.
+      // The error is already stored in state.
     });
 
     connect();
@@ -183,11 +170,11 @@ export function usePlatformSocket() {
 
   const apiRequest = useCallback(
     async <T = unknown>(
-      path: string,
+      url: string,
       method: ApiMethod,
       body?: unknown
     ): Promise<T> => {
-      const response = await fetch(getApiUrl(path), {
+      const response = await fetch(getApiUrl(url), {
         method,
         headers: {
           Accept: 'application/json',
@@ -198,44 +185,44 @@ export function usePlatformSocket() {
 
       const responseText = await response.text();
 
-      let result: unknown = {};
+      let json: unknown = {};
 
       if (responseText) {
         try {
-          result = JSON.parse(responseText);
+          json = JSON.parse(responseText);
         } catch {
           throw new Error(
-            `Invalid server response (HTTP ${response.status}): ${responseText.slice(0, 150)}`
+            `Invalid server response (HTTP ${response.status}). Check the API URL.`
           );
         }
       }
 
       if (!response.ok) {
-        const message =
-          typeof result === 'object' &&
-          result !== null &&
-          'error' in result &&
-          typeof result.error === 'string'
-            ? result.error
+        const errorMessage =
+          typeof json === 'object' &&
+          json !== null &&
+          'error' in json &&
+          typeof json.error === 'string'
+            ? json.error
             : `Request failed (HTTP ${response.status})`;
 
-        throw new Error(message);
+        throw new Error(errorMessage);
       }
 
-      return result as T;
+      return json as T;
     },
     []
   );
 
   const post = useCallback(
-    <T = unknown>(path: string, body?: unknown) =>
-      apiRequest<T>(path, 'POST', body),
+    <T = unknown>(url: string, body?: unknown) =>
+      apiRequest<T>(url, 'POST', body),
     [apiRequest]
   );
 
   const patch = useCallback(
-    <T = unknown>(path: string, body?: unknown) =>
-      apiRequest<T>(path, 'PATCH', body),
+    <T = unknown>(url: string, body?: unknown) =>
+      apiRequest<T>(url, 'PATCH', body),
     [apiRequest]
   );
 
@@ -247,5 +234,6 @@ export function usePlatformSocket() {
     refresh: fetchSnapshot,
     post,
     patch,
+    apiUrl: API_URL,
   };
 }
