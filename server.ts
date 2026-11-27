@@ -1488,45 +1488,6 @@ app.use((req, res, next) => {
 
 
 
-  app.use((req, res, next) => {
-    const requestOrigin = req.headers.origin;
-    const normalizedOrigin = requestOrigin ? normalizeOrigin(requestOrigin) : null;
-
-    if (requestOrigin && (!normalizedOrigin || !allowedOrigins.has(normalizedOrigin))) {
-      console.warn(`CORS blocked origin: ${requestOrigin}`);
-      res.status(403).json({ error: 'Origin is not allowed by CORS.' });
-      return;
-    }
-
-    if (normalizedOrigin) {
-      res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
-      res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Credentials', 'true');
-    }
-
-    res.setHeader(
-      'Access-Control-Allow-Methods',
-      'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS'
-    );
-
-    // Reflect requested headers so JSON and Authorization preflights succeed.
-    const requestedHeaders = req.headers['access-control-request-headers'];
-    res.setHeader(
-      'Access-Control-Allow-Headers',
-      typeof requestedHeaders === 'string'
-        ? requestedHeaders
-        : 'Accept, Content-Type, Authorization, X-Requested-With'
-    );
-    res.setHeader('Access-Control-Max-Age', '86400');
-
-    if (req.method === 'OPTIONS') {
-      res.status(204).end();
-      return;
-    }
-
-    next();
-  });
-
   app.use(express.json({ limit: '2mb' }));
 
   const server = http.createServer(app);
