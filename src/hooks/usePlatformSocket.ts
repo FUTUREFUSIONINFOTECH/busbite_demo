@@ -17,11 +17,9 @@ export function usePlatformSocket() {
   const [error, setError] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimerRef =
-    useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(false);
 
-  // Fetch initial platform state from Render backend
   const fetchSnapshot = useCallback(async () => {
     try {
       const response = await fetch(getApiUrl('/api/state'), {
@@ -32,37 +30,33 @@ export function usePlatformSocket() {
       });
 
       if (!response.ok) {
-        throw new Error(
-          `Unable to fetch platform state (HTTP ${response.status})`
-        );
-      }
-
-      const contentType = response.headers.get('content-type') || '';
-
-      if (!contentType.includes('application/json')) {
-        throw new Error('Backend returned an invalid response instead of JSON');
+        throw new Error(`Unable to fetch state (HTTP ${response.status})`);
       }
 
       const data = (await response.json()) as PlatformState;
 
-      setState(data);
-      setError(null);
+      if (mountedRef.current) {
+        setState(data);
+        setError(null);
+      }
 
       return data;
     } catch (err) {
       const message =
-        err instanceof Error
-          ? err.message
-          : 'Unable to reach backend server';
+        err instanceof Error ? err.message : 'Unable to reach backend';
 
-      setError(message);
+      if (mountedRef.current) {
+        setError(message);
+      }
+
       throw err;
     } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
-  // WebSocket connection to Render backend
   useEffect(() => {
     mountedRef.current = true;
 
@@ -87,7 +81,6 @@ export function usePlatformSocket() {
     const connect = () => {
       if (!mountedRef.current) return;
 
-      // Prevent duplicate WebSocket connections
       if (
         wsRef.current &&
         (wsRef.current.readyState === WebSocket.OPEN ||
@@ -117,25 +110,17 @@ export function usePlatformSocket() {
         setConnected(true);
         setError(null);
 
-        console.log('BusBite WebSocket connected:', `${WS_URL}/ws`);
+        console.log('BusBite WebSocket connected');
       };
 
       socket.onmessage = (event: MessageEvent) => {
         if (!mountedRef.current) return;
 
         try {
-          const message = JSON.parse(
-            String(event.data)
-          ) as SocketMessage | PlatformState;
+          const message = JSON.parse(String(event.data)) as SocketMessage;
 
-          // Supports both { type, data } and direct state messages
-          const nextState =
-            'data' in message && message.data !== undefined
-              ? message.data
-              : (message as PlatformState);
-
-          if (nextState && typeof nextState === 'object') {
-            setState(nextState);
+          if (message.data !== undefined) {
+            setState(message.data);
             setLoading(false);
             setError(null);
           }
@@ -161,12 +146,10 @@ export function usePlatformSocket() {
       };
     };
 
-    // Initial API request
     fetchSnapshot().catch(() => {
       // Error is already stored in state.
     });
 
-    // Initial WebSocket connection
     connect();
 
     return () => {
@@ -198,70 +181,61 @@ export function usePlatformSocket() {
     };
   }, [fetchSnapshot]);
 
-  // Common API request handler
   const apiRequest = useCallback(
     async <T = unknown>(
-      url: string,
+      path: string,
       method: ApiMethod,
       body?: unknown
     ): Promise<T> => {
-      const response = await fetch(getApiUrl(url), {
+      const response = await fetch(getApiUrl(path), {
         method,
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
         },
-        body:
-          body !== undefined
-            ? JSON.stringify(body)
-            : undefined,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
       });
 
       const responseText = await response.text();
 
-      let json: unknown = {};
+      let result: unknown = {};
 
       if (responseText) {
         try {
-          json = JSON.parse(responseText);
+          result = JSON.parse(responseText);
         } catch {
           throw new Error(
-            `Invalid server response (HTTP ${response.status})`
+            `Invalid server response (HTTP ${response.status}): ${responseText.slice(0, 150)}`
           );
         }
       }
 
       if (!response.ok) {
-        const errorMessage =
-          typeof json === 'object' &&
-          json !== null &&
-          'error' in json &&
-          typeof json.error === 'string'
-            ? json.error
-            : typeof json === 'object' &&
-                json !== null &&
-                'message' in json &&
-                typeof json.message === 'string'
-              ? json.message
-              : `Request failed (HTTP ${response.status})`;
+        const message =
+          typeof result === 'object' &&
+          result !== null &&
+          'error' in result &&
+          typeof result.error === 'string'
+            ? result.error
+            : `Request failed (HTTP ${response.status})`;
 
-        throw new Error(errorMessage);
+        throw new Error(message);
       }
 
-      return json as T;
+      return result as T;
     },
     []
   );
 
   const post = useCallback(
-    <T = unknown>(url: string, body?: unknown) =>
-      apiRequest<T>(url, 'POST', body),
+    <T = unknown>(path: string, body?: unknown) =>
+      apiRequest<T>(path, 'POST', body),
     [apiRequest]
   );
 
   const patch = useCallback(
-    <T = unknown>(url: string, body?: unknown) =>
-      apiRequest<T>(url, 'PATCH', body),
+    <T = unknown>(path: string, body?: unknown) =>
+      apiRequest<T>(path, 'PATCH', body),
     [apiRequest]
   );
 
