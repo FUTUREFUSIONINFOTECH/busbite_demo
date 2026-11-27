@@ -1443,6 +1443,8 @@ async function startServer() {
   ]);
 
   app.use((req, res, next) => {
+    res.setHeader('X-BusBite-CORS', 'NEW-MIDDLEWARE');
+console.log('CORS MIDDLEWARE HIT:', req.method, req.url);
     const origin = req.headers.origin;
 
     if (origin && !allowedOrigins.has(origin)) {
