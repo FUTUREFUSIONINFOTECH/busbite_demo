@@ -10,14 +10,15 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 const isGitHubPages = process.env.GITHUB_PAGES === 'true';
 
-export default defineConfig(() => ({
-  // GitHub Pages repository URL
+export default defineConfig({
+  // GitHub Pages repository base path
   base: isGitHubPages ? '/busbite_demo/' : '/',
 
   plugins: [
     react(),
     tailwindcss(),
 
+    // Copy dynamically referenced source assets
     {
       name: 'copy-unbundled-src-assets',
       apply: 'build',
@@ -27,18 +28,24 @@ export default defineConfig(() => ({
         const srcAssets = path.resolve(rootDir, 'src/assets');
         const distAssets = path.resolve(distDir, 'src/assets');
 
-        if (fs.existsSync(srcAssets) && fs.existsSync(distDir)) {
-          fs.mkdirSync(distAssets, { recursive: true });
-
-          fs.cpSync(srcAssets, distAssets, {
-            recursive: true,
-            force: true,
-          });
-
-          console.log(
-            'Successfully copied src/assets to dist/src/assets'
-          );
+        if (!fs.existsSync(srcAssets)) {
+          console.warn('src/assets directory not found');
+          return;
         }
+
+        if (!fs.existsSync(distDir)) {
+          console.warn('dist directory not found');
+          return;
+        }
+
+        fs.cpSync(srcAssets, distAssets, {
+          recursive: true,
+          force: true,
+        });
+
+        console.log(
+          'BusBite assets copied successfully to dist/src/assets'
+        );
       },
     },
   ],
@@ -68,4 +75,4 @@ export default defineConfig(() => ({
     assetsDir: 'assets',
     sourcemap: true,
   },
-}));
+});

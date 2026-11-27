@@ -41,8 +41,14 @@ import type { OrderStatus, PlatformState, Restaurant } from '../types/platform';
 import { getApiUrl } from '../config/api';
 
 
-import highwayHeroImage from '../assets/images/highway_plaza_hero_1795667339325.jpg';
-import masalaDosaImage from '../assets/images/masala_dosa_platter_1795667339414.jpg';
+import {
+  highwayHeroImage,
+  masalaDosaImage,
+  biryaniImage,
+  filterCoffeeImage,
+  thaliImage,
+  resolveBusBiteImage,
+} from '../utils/busbiteImages';
 
 interface RestaurantPortalProps {
   state: PlatformState;
@@ -1384,11 +1390,13 @@ export function RestaurantPortal({ state, post, patch, tourSignal }: RestaurantP
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
                 <div className="flex items-center gap-2.5">
                   <img
-                    src={restaurantMenu[0]?.image || KITCHEN_AVATAR_IMG}
-                    alt={td(restaurant.name)}
-                    className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
-                    referrerPolicy="no-referrer"
-                  />
+  src={resolveBusBiteImage(
+    restaurantMenu[0]?.image,
+    KITCHEN_AVATAR_IMG
+  )}
+  alt={td(restaurant.name)}
+  className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
+/>
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-slate-900 truncate">{td(restaurant.name)}</div>
                     <div className="text-[11px] text-slate-500 inline-flex items-center gap-1 truncate">
@@ -1965,11 +1973,11 @@ export function RestaurantPortal({ state, post, patch, tourSignal }: RestaurantP
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
-                          src={item.image}
-                          alt={td(item.name)}
-                          className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-100"
-                          referrerPolicy="no-referrer"
-                        />
+  src={resolveBusBiteImage(item.image, masalaDosaImage)}
+  alt={td(item.name)}
+  className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-100"
+  loading="lazy"
+/>
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-slate-900 truncate">{td(item.name)}</div>
                           <div className="text-[11px] text-slate-500 truncate">{td(item.category)}</div>
@@ -2545,11 +2553,11 @@ export function RestaurantPortal({ state, post, patch, tourSignal }: RestaurantP
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <img
-                    src={item.image}
-                    alt={td(item.name)}
-                    className="w-11 h-11 rounded-xl object-cover shrink-0"
-                    referrerPolicy="no-referrer"
-                  />
+  src={resolveBusBiteImage(item.image, masalaDosaImage)}
+  alt={td(item.name)}
+  className="w-11 h-11 rounded-xl object-cover shrink-0"
+  loading="lazy"
+/>
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-slate-900 truncate">{td(item.name)}</div>
                     <div className="text-[11px] font-mono text-slate-500">
