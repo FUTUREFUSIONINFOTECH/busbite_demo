@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { getAssetUrl } from '../utils/assetUrl';
 import {
   AlertCircle,
   Armchair,
@@ -1729,12 +1730,13 @@ export function PassengerPortal({
                       </div>
                     </div>
 
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0 self-center"
-                      referrerPolicy="no-referrer"
-                    />
+                   <img
+  src={getAssetUrl(item.image)}
+  alt={item.name}
+  onError={(e) => {
+    e.currentTarget.style.display = 'none';
+  }}
+/>
                   </div>
                 );
               })}
