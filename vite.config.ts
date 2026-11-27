@@ -8,12 +8,11 @@ import { defineConfig } from 'vite';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
-// GitHub Pages uses /busbitedemo/
-// Render and local development use /
 const isGitHubPages = process.env.GITHUB_PAGES === 'true';
 
 export default defineConfig(() => ({
-  base: isGitHubPages ? '/busbitedemo/' : '/',
+  // GitHub Pages repository URL
+  base: isGitHubPages ? '/busbite_demo/' : '/',
 
   plugins: [
     react(),
@@ -67,8 +66,6 @@ export default defineConfig(() => ({
     outDir: 'dist',
     emptyOutDir: true,
     assetsDir: 'assets',
-
-    // Enable source maps to debug the initialization error
     sourcemap: true,
   },
 }));
