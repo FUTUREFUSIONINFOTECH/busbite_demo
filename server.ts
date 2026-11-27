@@ -1481,7 +1481,7 @@ async function startServer() {
   });
 
 
-
+app.use(express.json({ limit: '2mb' }));
   
 
   const normalizeOrigin = (value: string): string | null => {
