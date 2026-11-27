@@ -1421,56 +1421,60 @@ function addNotification(
 async function startServer() {
   const app = express();
 
-  // CORS: allow the GitHub Pages app and local development origins.
-  // Set FRONTEND_ORIGINS on Render as a comma-separated list of ORIGINS
-  // (scheme + hostname only; do not include /busbite_demo or a trailing path).
+  // CORS must run BEFORE every API route and before express.json().
+  // GitHub Pages origin is the hostname only (the /busbite_demo path is NOT
+  // part of the Origin header). Add other origins in Render's FRONTEND_ORIGINS
+  // as a comma-separated list, e.g. https://example.com,http://localhost:5173.
   const defaultFrontendOrigins = [
     'https://futurefusioninfotech.github.io',
     'http://localhost:5173',
     'http://127.0.0.1:5173',
   ];
 
-  const configuredFrontendOrigins = (process.env.FRONTEND_ORIGINS || '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const normalizeOrigin = (value: string): string | null => {
+    try {
+      const parsed = new URL(value.trim());
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+      return parsed.origin;
+    } catch {
+      return null;
+    }
+  };
 
   const allowedOrigins = new Set(
-    [...defaultFrontendOrigins, ...configuredFrontendOrigins].map((origin) =>
-      origin.replace(/\/$/, '')
-    )
+    [...defaultFrontendOrigins, ...(process.env.FRONTEND_ORIGINS || '').split(',')]
+      .map((value) => normalizeOrigin(value))
+      .filter((value): value is string => Boolean(value))
   );
 
   app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
-    const normalizedOrigin = requestOrigin?.replace(/\/$/, '');
+    const normalizedOrigin = requestOrigin ? normalizeOrigin(requestOrigin) : null;
 
     if (normalizedOrigin && allowedOrigins.has(normalizedOrigin)) {
       res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
-      res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Vary', 'Origin');
     }
 
-    res.setHeader(
-      'Access-Control-Allow-Methods',
-      'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS'
-    );
-
-    // Echo the browser's requested headers so JSON and Bearer-token
-    // preflight requests are accepted without maintaining a fragile list.
-    const requestedHeaders = req.headers['access-control-request-headers'];
+    res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS');
     res.setHeader(
       'Access-Control-Allow-Headers',
-      requestedHeaders || 'Accept,Content-Type,Authorization,X-Requested-With'
+      req.headers['access-control-request-headers'] ||
+        'Accept,Content-Type,Authorization,X-Requested-With'
     );
     res.setHeader('Access-Control-Max-Age', '86400');
 
     if (req.method === 'OPTIONS') {
-      if (normalizedOrigin && !allowedOrigins.has(normalizedOrigin)) {
+      if (requestOrigin && (!normalizedOrigin || !allowedOrigins.has(normalizedOrigin))) {
         res.status(403).json({ error: 'Origin is not allowed by CORS.' });
         return;
       }
       res.status(204).end();
+      return;
+    }
+
+    if (requestOrigin && (!normalizedOrigin || !allowedOrigins.has(normalizedOrigin))) {
+      res.status(403).json({ error: 'Origin is not allowed by CORS.' });
       return;
     }
 
