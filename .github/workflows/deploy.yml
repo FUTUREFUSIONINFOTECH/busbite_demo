@@ -33,10 +33,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
+      - name: Build BusBite
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
+
+      - name: Verify build
+        run: |
+          test -f dist/index.html
+          test -f dist/assets/index-*.js
+          test -f dist/assets/index-*.css
+          echo "Build files verified"
 
       - name: Upload build
         uses: actions/upload-pages-artifact@v3
