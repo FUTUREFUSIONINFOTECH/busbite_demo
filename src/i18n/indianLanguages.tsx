@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Globe, Search } from 'lucide-react';
 import type { IndianLanguageCode } from '../types/platform';
 import { translateAnyText } from './translationsEastWest';
@@ -595,25 +595,78 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
   const { language, setLanguage, currentLanguageOption, tr } = useLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [panelTop, setPanelTop] = useState(0);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLocaleLowerCase();
     if (!q) return INDIAN_LANGUAGES;
-    return INDIAN_LANGUAGES.filter(
-      (l) =>
-        l.englishName.toLowerCase().includes(q) ||
-        l.nativeName.toLowerCase().includes(q) ||
-        l.region.toLowerCase().includes(q) ||
-        l.code.toLowerCase().includes(q)
+
+    return INDIAN_LANGUAGES.filter((item) =>
+      [item.englishName, item.nativeName, item.region, item.code].some((value) =>
+        value.toLocaleLowerCase().includes(q)
+      )
     );
   }, [query]);
 
+  useEffect(() => {
+    if (!open) return;
+
+    const updatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+
+      // Anchor the panel below the header selector, but align it to the
+      // viewport's right edge so it does not sit over the centered phone preview.
+      const desiredTop = rect.bottom + 8;
+      const maxTop = Math.max(12, window.innerHeight - 180);
+      setPanelTop(Math.min(desiredTop, maxTop));
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
+      setQuery('');
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        setQuery('');
+        triggerRef.current?.focus();
+      }
+    };
+
+    updatePosition();
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open]);
+
+  const closePanel = () => {
+    setOpen(false);
+    setQuery('');
+  };
+
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((value) => !value)}
         aria-label="Select Indian language"
+        aria-expanded={open}
+        aria-haspopup="listbox"
         className={`inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 text-emerald-950 font-semibold transition-colors whitespace-nowrap shrink-0 ${
           compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs'
         }`}
@@ -622,70 +675,94 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
         <span className="max-w-[76px] sm:max-w-[110px] truncate">
           {currentLanguageOption.nativeName}
         </span>
-        <ChevronDown className="w-3 h-3 text-emerald-700 shrink-0" />
+        <ChevronDown
+          className={`w-3 h-3 text-emerald-700 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+        />
       </button>
 
       {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-1.5 w-72 bg-white border border-emerald-200 rounded-xl shadow-xl z-50 overflow-hidden">
-            <div className="p-2.5 border-b border-slate-100 bg-emerald-50/40 space-y-1.5">
-              <div className="text-[11px] font-bold text-emerald-950 flex items-center justify-between">
-                <span>{tr('All 23 Languages of India')}</span>
-                <span className="text-[10px] font-mono text-emerald-700">{tr('23 supported')}</span>
-              </div>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={tr('Search Hindi, தமிழ், తెలుగు, বাংলা...')}
-                  className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-              </div>
+        <div
+          ref={panelRef}
+          className="fixed z-[1000] w-[min(320px,calc(100vw-24px))] bg-white border border-emerald-200 rounded-xl shadow-2xl overflow-hidden"
+          style={{
+            top: panelTop,
+            right: 12,
+            maxHeight: 'min(440px, calc(100dvh - 24px))',
+          }}
+          role="dialog"
+          aria-label={tr('All 23 Languages of India')}
+        >
+          <div className="p-3 border-b border-slate-100 bg-emerald-50/60 space-y-2">
+            <div className="text-xs font-bold text-emerald-950 flex items-center justify-between gap-2">
+              <span>{tr('All 23 Languages of India')}</span>
+              <span className="text-[10px] font-mono text-emerald-700 whitespace-nowrap">
+                {tr('23 supported')}
+              </span>
             </div>
 
-            <div className="max-h-72 overflow-y-auto divide-y divide-slate-50 p-1">
-              {filtered.map((lang) => {
-                const selected = lang.code === language;
-                return (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    onClick={() => {
-                      setLanguage(lang.code);
-                      setOpen(false);
-                      setQuery('');
-                    }}
-                    className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 transition-colors ${
-                      selected
-                        ? 'bg-emerald-900 text-white'
-                        : 'hover:bg-emerald-50/80 text-slate-800'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold truncate">
-                        {lang.nativeName} · <span className="font-medium">{lang.englishName}</span>
-                      </div>
-                      <div
-                        className={`text-[10px] truncate ${
-                          selected ? 'text-emerald-200' : 'text-slate-500'
-                        }`}
-                      >
-                        {lang.region} ({lang.code.toUpperCase()})
-                      </div>
-                    </div>
-                    {selected && <Check className="w-3.5 h-3.5 shrink-0 text-emerald-300" />}
-                  </button>
-                );
-              })}
-              {filtered.length === 0 && (
-                <div className="py-5 text-center text-xs text-slate-400">{tr('No matching language')}</div>
-              )}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={tr('Search Hindi, தமிழ், తెలుగు, বাংলা...')}
+                aria-label={tr('Search Hindi, தமிழ், తెలుగు, বাংলা...')}
+                className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
             </div>
           </div>
-        </>
+
+          <div
+            className="overflow-y-auto overscroll-contain divide-y divide-slate-50 p-1.5"
+            style={{ maxHeight: 'min(320px, calc(100dvh - 180px))' }}
+            role="listbox"
+            aria-label="Indian languages"
+          >
+            {filtered.map((lang) => {
+              const selected = lang.code === language;
+
+              return (
+                <button
+                  key={lang.code}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setLanguage(lang.code);
+                    closePanel();
+                  }}
+                  className={`w-full px-3 py-2.5 rounded-lg text-left flex items-center justify-between gap-2 transition-colors ${
+                    selected
+                      ? 'bg-emerald-900 text-white'
+                      : 'hover:bg-emerald-50/80 text-slate-800'
+                  }`}
+                >
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold truncate">
+                      {lang.nativeName} · <span className="font-medium">{lang.englishName}</span>
+                    </span>
+                    <span
+                      className={`block text-[10px] truncate ${
+                        selected ? 'text-emerald-200' : 'text-slate-500'
+                      }`}
+                    >
+                      {lang.region} ({lang.code.toUpperCase()})
+                    </span>
+                  </span>
+
+                  {selected && <Check className="w-4 h-4 shrink-0 text-emerald-300" />}
+                </button>
+              );
+            })}
+
+            {filtered.length === 0 && (
+              <div className="py-6 text-center text-xs text-slate-400">
+                {tr('No matching language')}
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

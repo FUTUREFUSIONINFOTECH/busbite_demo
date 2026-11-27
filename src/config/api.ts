@@ -1,4 +1,4 @@
-const DEFAULT_API_URL = 'https://busbitedemo.onrender.com';
+const DEFAULT_API_URL = 'https://busbite-backend.onrender.com';
 
 function normalizeBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, '');

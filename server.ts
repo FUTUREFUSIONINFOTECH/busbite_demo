@@ -47,7 +47,7 @@ const IMG_THALI = 'thali_meal_tray_1795667340245.jpg';
 
 // Public production URL used when generating passenger QR links.
 const PUBLIC_APP_URL =
-  process.env.APP_URL || 'https://busbitedemo.onrender.com';
+  process.env.APP_URL || 'https://busbite-backend.onrender.com';
 
 function nowIso(): string {
   return new Date().toISOString();
