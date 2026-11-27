@@ -36,20 +36,13 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 
-const IMG_HERO =
-  '/src/assets/images/highway_plaza_hero_1795667339325.jpg';
-
-const IMG_DOSA =
-  '/src/assets/images/masala_dosa_platter_1795667339414.jpg';
-
-const IMG_BIRYANI =
-  '/src/assets/images/hyderabadi_biryani_pot_1795667339711.jpg';
-
-const IMG_COFFEE =
-  '/src/assets/images/filter_coffee_snacks_1795667340074.jpg';
-
-const IMG_THALI =
-  '/src/assets/images/thali_meal_tray_1795667340245.jpg';
+// Store image identifiers in API state, not /src URLs. The frontend's
+// resolveBusBiteImage() maps these filenames to Vite-bundled asset URLs.
+const IMG_HERO = 'highway_plaza_hero_1795667339325.jpg';
+const IMG_DOSA = 'masala_dosa_platter_1795667339414.jpg';
+const IMG_BIRYANI = 'hyderabadi_biryani_pot_1795667339711.jpg';
+const IMG_COFFEE = 'filter_coffee_snacks_1795667340074.jpg';
+const IMG_THALI = 'thali_meal_tray_1795667340245.jpg';
 
 
 // Public production URL used when generating passenger QR links.
@@ -1427,7 +1420,38 @@ function addNotification(
 
 async function startServer() {
   const app = express();
-  app.use(express.json());
+
+  // CORS: the GitHub Pages frontend is hosted on a different origin from
+  // this Render API. FRONTEND_ORIGINS may contain comma-separated origins.
+  const allowedOrigins = new Set(
+    (process.env.FRONTEND_ORIGINS ||
+      'https://futurefusioninfotech.github.io,http://localhost:5173,http://127.0.0.1:5173')
+      .split(',')
+      .map((origin) => origin.trim().replace(/\/$/, ''))
+      .filter(Boolean)
+  );
+
+  app.use((req, res, next) => {
+    const requestOrigin = req.headers.origin;
+
+    if (requestOrigin && allowedOrigins.has(requestOrigin.replace(/\/$/, ''))) {
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Vary', 'Origin');
+    }
+
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Requested-With');
+
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+
+    next();
+  });
+
+  app.use(express.json({ limit: '2mb' }));
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: '/ws' });
