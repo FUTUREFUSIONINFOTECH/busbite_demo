@@ -1436,10 +1436,14 @@ export function PassengerPortal({
                     }`}
                   >
                     <img
-                      src={rest.heroImage}
+                      src={resolveBusBiteImage(rest.heroImage, highwayHeroImage)}
                       alt={rest.name}
                       className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0"
-                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.onerror = null;
+                        event.currentTarget.src = highwayHeroImage;
+                      }}
                     />
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div>
