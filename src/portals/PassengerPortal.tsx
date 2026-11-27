@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-
+import { getApiUrl } from '../config/api';
 import {
   AlertCircle,
   Armchair,
@@ -475,7 +475,7 @@ export function PassengerPortal({
     setSubmitting(true);
     setCheckoutError(null);
     try {
-      const res = await fetch('/api/orders', {
+      const res = await fetch(getApiUrl('/api/orders'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -538,7 +538,7 @@ export function PassengerPortal({
     setTicketBusy(true);
     setTicketError(null);
     try {
-      const res = await fetch('/api/tickets', {
+      const res = await fetch(getApiUrl('/api/tickets'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -595,7 +595,9 @@ export function PassengerPortal({
     setAuthError(null);
     setAuthSuccess(null);
     try {
-      const res = await fetch('/api/auth/passenger/login', {
+      // Passenger login
+      const res = await fetch(getApiUrl('/api/auth/passenger/login'), {
+     
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier, password }),
@@ -627,7 +629,7 @@ export function PassengerPortal({
     setAuthError(null);
     setAuthSuccess(null);
     try {
-      const res = await fetch('/api/auth/passenger/register', {
+      const res = await fetch(getApiUrl('/api/auth/passenger/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -663,7 +665,7 @@ export function PassengerPortal({
     setAuthError(null);
     setAuthSuccess(null);
     try {
-      const res = await fetch('/api/auth/passenger/profile', {
+      const res = await fetch(getApiUrl('/api/auth/passenger/profile'), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getApiUrl } from '../config/api';
 import {
   Armchair,
   Building2,
@@ -316,7 +317,7 @@ export function BusTravelsPortal({
     setOtaError(null);
     setOtaMessage(null);
     try {
-      const res = await fetch(`/api/trips/${activeSeatTrip.id}/channel-sync`, {
+      const res = await fetch(getApiUrl(`/api/trips/${activeSeatTrip.id}/channel-sync`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ seatNumbers: [seat], channel: otaChannel, action }),
@@ -368,7 +369,7 @@ export function BusTravelsPortal({
     setAuthBusy(true);
     setAuthError(null);
     try {
-      const res = await fetch('/api/auth/partner/login', {
+      const res = await fetch(getApiUrl('/api/auth/partner/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role: 'TRAVELS', username: u, password: p }),
@@ -408,7 +409,7 @@ export function BusTravelsPortal({
     setAuthBusy(true);
     setAuthError(null);
     try {
-      const res = await fetch('/api/auth/partner/register', {
+      const res = await fetch(getApiUrl('/api/auth/partner/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -465,7 +466,7 @@ export function BusTravelsPortal({
     }
     setPwBusy(true);
     try {
-      const res = await fetch('/api/auth/partner/change-password', {
+      const res = await fetch(getApiUrl('/api/auth/partner/change-password'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -498,7 +499,7 @@ export function BusTravelsPortal({
     setDriverActionMsg(null);
     setDriverCreateBusy(true);
     try {
-      const res = await fetch('/api/travels/drivers', {
+      const res = await fetch(getApiUrl('/api/travels/drivers'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

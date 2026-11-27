@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getApiUrl } from '../config/api';
 import {
   Award,
   BadgeCheck,
@@ -249,7 +250,7 @@ export function DriverPortal({ state, post, patch, tourSignal }: DriverPortalPro
     setAuthBusy(true);
     setAuthError(null);
     try {
-      const res = await fetch('/api/auth/driver/login', {
+      const res = await fetch(getApiUrl('/api/auth/driver/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, password: p }),
@@ -292,7 +293,7 @@ export function DriverPortal({ state, post, patch, tourSignal }: DriverPortalPro
     setAuthBusy(true);
     setAuthError(null);
     try {
-      const res = await fetch('/api/auth/driver/register', {
+      const res = await fetch(getApiUrl('/api/auth/driver/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -352,7 +353,7 @@ export function DriverPortal({ state, post, patch, tourSignal }: DriverPortalPro
     }
     setPwBusy(true);
     try {
-      const res = await fetch('/api/auth/driver/change-password', {
+      const res = await fetch(getApiUrl('/api/auth/driver/change-password'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -638,7 +639,7 @@ export function DriverPortal({ state, post, patch, tourSignal }: DriverPortalPro
     setCrewOrderBusy(true);
     setCrewOrderError(null);
     try {
-      const res = await fetch('/api/orders', {
+      const res = await fetch(getApiUrl('/api/orders'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

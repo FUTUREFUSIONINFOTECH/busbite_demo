@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getApiUrl } from '../config/api';
 import {
   Building2,
   Bus,
@@ -391,7 +392,7 @@ export function SuperAdminPortal({
     setCredFeedback(null);
     setCredBusy(true);
     try {
-      const res = await fetch('/api/admin/credentials/issue', {
+      const res = await fetch(getApiUrl('/api/admin/credentials/issue'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

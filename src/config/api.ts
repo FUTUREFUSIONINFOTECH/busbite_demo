@@ -1,17 +1,19 @@
 
-const API_BASE_URL = (
+const configuredApiUrl = (
   import.meta.env.VITE_API_BASE_URL ||
   'https://busbitedemo.onrender.com'
-).replace(/\/$/, '');
+).trim();
 
-export const API_URL = `${API_BASE_URL}/api`;
+export const API_URL = configuredApiUrl.replace(/\/+$/, '');
 
-export const WS_URL = API_BASE_URL
-  .replace(/^https:/, 'wss:')
-  .replace(/^http:/, 'ws:');
+export const WS_URL = API_URL
+  .replace(/^https:/i, 'wss:')
+  .replace(/^http:/i, 'ws:');
 
-export function getApiUrl(url: string): string {
-  if (/^https?:\/\//i.test(url)) return url;
+export function getApiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/')
+    ? path
+    : `/${path}`;
 
-  return `${API_BASE_URL}/${url.replace(/^\/+/, '')}`;
+  return `${API_URL}${normalizedPath}`;
 }

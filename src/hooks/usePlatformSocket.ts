@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PlatformState } from '../types/platform';
-import { getApiUrl, WS_URL, API_URL } from '../config/api';
+import { getApiUrl, WS_URL } from '../config/api';
 
 type SocketMessage = {
   type?: string;
@@ -17,13 +17,14 @@ export function usePlatformSocket() {
   const [error, setError] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectTimerRef =
+    useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(false);
 
   // Fetch initial platform state from Render backend
   const fetchSnapshot = useCallback(async () => {
     try {
-      const response = await fetch(`${API_URL}/state`, {
+      const response = await fetch(getApiUrl('/api/state'), {
         method: 'GET',
         headers: {
           Accept: 'application/json',
@@ -34,6 +35,12 @@ export function usePlatformSocket() {
         throw new Error(
           `Unable to fetch platform state (HTTP ${response.status})`
         );
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+
+      if (!contentType.includes('application/json')) {
+        throw new Error('Backend returned an invalid response instead of JSON');
       }
 
       const data = (await response.json()) as PlatformState;
@@ -62,7 +69,10 @@ export function usePlatformSocket() {
     let reconnectDelay = 2500;
 
     const scheduleReconnect = () => {
-      if (!mountedRef.current || reconnectTimerRef.current !== null) {
+      if (
+        !mountedRef.current ||
+        reconnectTimerRef.current !== null
+      ) {
         return;
       }
 
@@ -77,7 +87,7 @@ export function usePlatformSocket() {
     const connect = () => {
       if (!mountedRef.current) return;
 
-      // Prevent duplicate connections
+      // Prevent duplicate WebSocket connections
       if (
         wsRef.current &&
         (wsRef.current.readyState === WebSocket.OPEN ||
@@ -114,10 +124,18 @@ export function usePlatformSocket() {
         if (!mountedRef.current) return;
 
         try {
-          const message = JSON.parse(String(event.data)) as SocketMessage;
+          const message = JSON.parse(
+            String(event.data)
+          ) as SocketMessage | PlatformState;
 
-          if (message.data !== undefined) {
-            setState(message.data);
+          // Supports both { type, data } and direct state messages
+          const nextState =
+            'data' in message && message.data !== undefined
+              ? message.data
+              : (message as PlatformState);
+
+          if (nextState && typeof nextState === 'object') {
+            setState(nextState);
             setLoading(false);
             setError(null);
           }
@@ -193,7 +211,10 @@ export function usePlatformSocket() {
           Accept: 'application/json',
           'Content-Type': 'application/json',
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body:
+          body !== undefined
+            ? JSON.stringify(body)
+            : undefined,
       });
 
       const responseText = await response.text();
@@ -217,7 +238,12 @@ export function usePlatformSocket() {
           'error' in json &&
           typeof json.error === 'string'
             ? json.error
-            : `Request failed (${response.status})`;
+            : typeof json === 'object' &&
+                json !== null &&
+                'message' in json &&
+                typeof json.message === 'string'
+              ? json.message
+              : `Request failed (HTTP ${response.status})`;
 
         throw new Error(errorMessage);
       }
